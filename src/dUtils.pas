@@ -1273,14 +1273,22 @@ function TdmUtils.StdFormatLocator(loc:string):String;
 // Check TEdit CharCase to be ecNormal, othewise you get runtime error!
 var
   s :String;
+  i :integer;
 begin
-  Result := loc;
-  if loc = '' then exit;
-  s :=  Upcase(loc);
-  //NOTE2:
-  //s :=  Upcase(copy(loc,1,4));
-  //s:= s + lowercase(copy(loc,5,6));   //max loc length 10 in database
-  Result := trim(s);
+ Result := loc;
+ if loc<>'' then
+      begin
+        s:= '';
+        for i:=1 to length(loc) do
+          begin
+            case loc[i] of
+              'A'..'Z' : s:=s+ loc[i];
+              'a'..'z' : s:=s+ UpCase(loc[i]);
+              '0'..'9' : s:=s+ loc[i];
+           end;
+          end;
+        Result:=s;
+      end;
 end;
 
 procedure TdmUtils.GetCoordinate(pfx: string; var latitude, longitude: currency);
@@ -3139,7 +3147,7 @@ begin
   myqth := cqrini.ReadString('Station', 'QTH', '');
   if key <> '' then
    Begin
-    if ((frmContest <> nil) and frmContest.Showing) and ( not (cqrini.ReadBool('CW','S&P',True))) then //if contest and run mode keys are F11-F20
+     if ( not (cqrini.ReadBool('CW','S&P',True))) then //run mode keys are F11-F20
      Begin
       if key='F10' then key:='F20'
        else
@@ -3616,7 +3624,7 @@ begin
       ErrMsg := 'Callsign field empty!';
       exit;
     end;
-    req := cqrini.ReadString('CallBook', 'CbQRZAddr', 'https://xml.qrz.com') + '/xml/1.34?s=' + fQRZSession + ';callsign=' + GetIDCall(call);
+    req := cqrini.ReadString('CallBook', 'CbQRZAddr', 'https://xmldata.qrz.com') + '/xml/1.34?s=' + fQRZSession + ';callsign=' + GetIDCall(call);
     if not HTTP.HTTPMethod('GET', req) then
       ErrMsg := '(' + IntToStr(http.ResultCode) + '):' + http.ResultString
     else
@@ -4373,7 +4381,7 @@ begin
     http.ProxyPort := cqrini.ReadString('Program', 'Port', '');
     http.UserName := cqrini.ReadString('Program', 'User', '');
     http.Password := cqrini.ReadString('Program', 'Passwd', '');
-    req := cqrini.ReadString('CallBook', 'CbQRZAddr', 'https://xml.qrz.com') + '/xml/1.34?username=' + cqrini.ReadString(
+    req := cqrini.ReadString('CallBook', 'CbQRZAddr', 'https://xmldata.qrz.com') + '/xml/1.34?username=' + cqrini.ReadString(
       'CallBook', 'CbQRZUser', '') + ';password=' + cqrini.ReadString(
       'CallBook', 'CbQRZPass', '') + ';agent=Cqrlog_'+uVersion.cVERSION;
     if not HTTP.HTTPMethod('GET', req) then

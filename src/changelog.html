@@ -1,4 +1,3 @@
-
 <html lang="en">
   <head>
     <meta charset="utf-8">
@@ -12,7 +11,26 @@
     <strong>Cqrlog_Improved</strong><br>
     What is new:
     <ul style="list-style: square;text-align:left; color: green;" >    
-    <ul><li>(148) 2026-10-29</li><ul>
+    <li>(149) 2026-12-02</li><ul>
+    <li>Memory keys:Add: Alt+S switches  memory set</li>
+    <li>CW Type:Fix: Alt+S works now without Contest window open</li>
+    <li>CW Type:Add: shortcut keys to clear text and switch memory set</li>
+    <li>CW keying:Hamlib:Add: checkbox to tell that rig (Hamlib emulator) can do CW even it can not tell it at rig init.(wfview rictld emulator)</li>
+    <li>RigControl:Fix: detect user command 'w \'(hex string) and do not wait for RPRT reply from rigctld</li>
+    <li>Callbook:Online log upload:Fix default URL for QRZ.com changed to https://xmldata.qrz.com</li>
+    <li>Forms:Font:Fix: loading new fonts when changed from preferences</li>
+    <li>DXCluster:Add: spot color coding reference </li>
+    <li>QSOList:Filter:Fix: finds now also locators with mixed letter case</li>
+    <li>QSOList:Search:Add: search option by locator</li>
+    <li>QSOList:Group edit:Fix: show all profiles in selection list. Hidden ones too </li>
+    <li>QSOList:Toolbutton:Create filter:Add: right click disbles active filter</li>
+    <li>QSOList:Search(right click qso):Fix: try always dig out Ref.callsign for search with include when XX/call/YY is logged</li>
+    <li>QSOList:Search:Add: search by callsign selection to right click popup menu when only one qso is selected</li>
+    <li>QSOList:LoTW download, eQSL up and Download buttons:Add: Right click does full automated actions if settings are set before
+    <br>Help:Operation:Fix: corresponding help chapters</li>
+    <li>QSOList:LoTW upload button:Add: Right click uploads full automated if checkbox AutoUpload also checked </li> 
+    </ul><li>(148) 2026-10-29</li><ul>
+    <li>QSOList:View/Preferences:Fix: checkboxes in View did not follow	checkboxes in Preferences/Visible columns</li>
     <li>LoTW Upload:Add: small view changes</li>
     <li>LoTW Upload:Add: rewrittten checkbox to AutoUpload if Export&Sign was successful</li>
     <li>LoTW Upload:Fix: removed checkbox AutoUpload because it caused memory overflows (WHY?!)</li>
@@ -32,7 +50,7 @@
     </ul><li>(146) 2026-10-09</li><ul>
     <li>ADIF:Mode conversion: Fix: Moved conversion files to own subdirectory ~/.config/cqrlog/mode_files for easier find and access</li>
     <li>Wsjt remote:Add: Get immediate call info when wsjt/jtty/dxcall changes.<br>
-         Fix: when wsjt debug (-4) show also debug lines from frmNewQSO related to wsjt remote</li>
+        Fix: when wsjt debug (-4) show also debug lines from frmNewQSO related to wsjt remote</li>
     <li>Digital modes:Add: JTTY to mode list</li>
     <li>WSJT remote:Fix: work with new "WS Suite" with or without it's "WSJT-x compatibility mode" checkbox checked </li>
     <li>Online logs:Fix: ensure that bulk upload happens only with Clublog</li> 
@@ -87,7 +105,7 @@
     <li>Renamed: CqrlogAlpha is for now on Cqrlog_Improved</li>
     <li>DXCluster:Fix: login parser looks now 'login:' and 'password:' (double dots required to hit right text line)</li>
     <li>First Run:Fix: can now found also xfce4-terminal as one of command line terminals</li>
-    <li>First Run:Fix: functions and hint texts<li>
+    <li>First Run:Fix: functions and hint texts</li>
     <li>DBConnect:Utils:Delete log/QSOs:Fix: truncate table id_store too</li>
     <li>WSJT-X remote:Fix: detect whole IP range 224.0.0.0 - 239.255.255.255 as multicast addresses and enable multicast then</li>
     <li>Satellite:Propagation:Add retain checkbox to keep selection over band changes</li>

@@ -152,6 +152,7 @@ type
     MenuItem109: TMenuItem;
     MenuItem110: TMenuItem;
     MenuItem15: TMenuItem;
+    mnuAllQsos: TMenuItem;
     mnuShowDistance: TMenuItem;
     mnuShowProfile: TMenuItem;
     MenuItem2: TMenuItem;
@@ -432,6 +433,7 @@ type
     procedure MenuItem107Click(Sender: TObject);
     procedure MenuItem10Click(Sender: TObject);
     procedure MenuItem15Click(Sender: TObject);
+    procedure mnuAllQsosClick(Sender: TObject);
     procedure mnueQSLViewClick(Sender: TObject);
     procedure mnuIK3AQRClick(Sender: TObject);
     procedure mnuHelpIndexClick(Sender: TObject);
@@ -490,16 +492,26 @@ type
     procedure mnuSMDClick(Sender: TObject);
     procedure pnlButtonsClick(Sender: TObject);
     procedure tmrTimeTimer(Sender: TObject);
+    procedure ToolButton11MouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure ToolButton24MouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure ToolButton25MouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure ToolButton34MouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure ToolButton35MouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
   //  procedure tmrUploadAllTimer(Sender: TObject);
   private
-    { private declarations }
     InRefresh  : Boolean;
     WhatUpNext : TWhereToUpload;
     DistColumnIndex :integer;
     procedure ChechkSelRecords;
+    function GetRefCall(call:String):String;
 
+    { private declarations }
   public
-    { public declarations }
     ShowWidths : Boolean;
     idlist     :string;
     eQSLImageName : String;
@@ -511,7 +523,7 @@ type
     function  CalcQrb(Myloc,loc:string;showUnits:boolean):string;
     procedure eQSLView(QSODate,QSOTime,CallsignFrom,QSOBand,QSOMode:String);
     procedure SetAllPanelHeight;
-
+    { public declarations }
   end;
 
 var
@@ -528,7 +540,7 @@ uses fNewQSO, fPreferences, dUtils, dData, dDXCC, dDXCluster, fMarkQSL, fDXCCSta
   fImportLoTWWeb, fLoTWExport, fGroupEdit, fCustomStat, fSQLConsole, fCallAttachment,
   fEditDetails, fQSLViewer, uMyIni, fRebuildMembStat, fAbout, fBigSquareStat,
   feQSLUpload, feQSLDownload, fSOTAExport, fEDIExport, fCabrilloExport, fRotControl,
-  fLogUploadStatus, fExportPref,uVersion, fCountyStat;
+  fLogUploadStatus, fExportPref,uVersion, fCountyStat, fMonWsjtx;
 
 procedure TfrmMain.ReloadGrid;
 begin
@@ -568,6 +580,9 @@ begin
 end;
 
 procedure TfrmMain.acPreferencesExecute(Sender: TObject);
+var
+I: Integer;
+
 begin
   with TfrmPreferences.Create(self) do
   try
@@ -575,16 +590,14 @@ begin
     if ModalResult = mrOk then
     begin
       ShowFields;
-      if frmNewQSO.Showing then
-        dmUtils.LoadFontSettings(frmNewQSO);
-      dmUtils.LoadFontSettings(frmMain);
-      if frmTRXControl.Showing then
-        dmUtils.LoadFontSettings(frmTRXControl);
-      if frmRotControl.Showing then
-        dmUtils.LoadFontSettings(frmRotControl);
-      if frmQSODetails.Showing then
-        frmQSODetails.LoadFonts;
-
+      //walk through all active forms
+      for I := 0 to Screen.FormCount - 1 do
+      begin
+        if Screen.Forms[I] <> nil then
+        begin
+          dmUtils.LoadFontSettings(Screen.Forms[I]);
+        end;
+      end;
       dmData.LoadQSODateColorSettings
     end
   finally
@@ -714,6 +727,41 @@ begin
   sDate := '';
   dmUtils.DateInRightFormat(now , tmp, sDate);
   sbMain.Panels[0].Text :=uVersion.cBUILD_DATE;
+end;
+
+procedure TfrmMain.ToolButton11MouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  if (Button = mbRight) and (dmData.IsFilter) then
+                        acCancelFilterExecute(nil);
+end;
+
+procedure TfrmMain.ToolButton24MouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  If Button=mbRight then
+     acUploadQSOToLoTWWebExecute(nil);
+end;
+
+procedure TfrmMain.ToolButton25MouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  If Button=mbRight then
+   acDownloadDataFromLoTWExecute(nil);
+end;
+
+procedure TfrmMain.ToolButton34MouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  If Button=mbRight then
+      aceQSLUpExecute(nil)
+end;
+
+procedure TfrmMain.ToolButton35MouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+   If Button=mbRight then
+       aceQSLDwnExecute(nil);
 end;
 
 procedure TfrmMain.acNewQSOExecute(Sender: TObject);
@@ -913,9 +961,15 @@ begin
 end;
 
 procedure TfrmMain.popWebSearchPopup(Sender: TObject);
+
 begin
     mnueQSLView.Visible :=  ((pos('E',dmData.qCQRLOG.FieldByName('eqsl_qsl_rcvd').AsString)>0)
                              and (dbgrdMain.SelectedRows.Count = 1));
+    mnuAllQsos.Visible  :=  ((dmData.qCQRLOG.FieldByName('callsign').AsString<>'')
+                             and (dbgrdMain.SelectedRows.Count = 1));
+    if mnuAllQsos.Visible then
+                               mnuAllQsos.Caption:='Find all qsos with  '+GetRefCall(dmData.qCQRLOG.FieldByName('callsign').AsString);
+
     if dmData.DebugLevel>=1 then writeln( dbgrdMain.SelectedRows.Count,' ',
                                          dmData.qCQRLOG.FieldByName('callsign').AsString,' ',
                                          dmData.qCQRLOG.FieldByName('eqsl_qsl_rcvd').AsString );
@@ -1110,17 +1164,6 @@ begin
   end
 end;
 
-procedure TfrmMain.acDownloadDataFromLoTWExecute(Sender: TObject);
-begin
-  with TfrmImportLoTWWeb.Create(self) do
-  try
-    ShowModal
-  finally
-    Free;
-    acRefreshExecute(nil)
-  end
-end;
-
 procedure TfrmMain.acExportToLocalFileExecute(Sender: TObject);
 begin
   with TfrmLoTWExport.Create(self) do
@@ -1305,18 +1348,6 @@ begin
   ChechkSelRecords;
 end;
 
-procedure TfrmMain.acUploadQSOToLoTWWebExecute(Sender: TObject);
-begin
-  with TfrmLoTWExport.Create(self) do
-  try
-    pgLoTWExport.ActivePage := tabUpload;
-    ShowModal
-  finally
-    Free;
-    acRefreshExecute(nil)
-  end
-end;
-
 procedure TfrmMain.acWACCfmExecute(Sender: TObject);
 begin
   with TfrmWAZITUStat.Create(self) do
@@ -1467,6 +1498,22 @@ if dmData.DebugLevel>=1 then
            writeln(idlist);
   acExADIFExecute(nil);
   idlist:='';
+end;
+
+procedure TfrmMain.mnuAllQsosClick(Sender: TObject);
+begin
+  with TfrmSearch.Create(self) do
+  try
+    edtText.Text:=GetRefCall(dmData.qCQRLOG.FieldByName('callsign').AsString);
+    chkInclude.Checked:=True;
+    cmbSearch.ItemIndex:=1;
+    ex:=True;
+    ShowModal
+  finally
+    Free
+  end
+
+    //dmData.qCQRLOG.FieldByName('callsign').AsString;
 end;
 
 procedure TfrmMain.mnueQSLViewClick(Sender: TObject);
@@ -1653,6 +1700,23 @@ begin
   WhatUpNext    := upHamQTH
 end;
 
+procedure TfrmMain.acPnlDetailsExecute(Sender: TObject);
+begin
+  if pnlDetails.Visible then
+  begin
+    mnuShowDetails.Checked := False;
+    pnlDetails.Visible  := False;
+    SetAllPanelHeight;
+  end
+  else
+  begin
+    pnlDetails.Visible  := True;
+    mnuShowDetails.Checked := True;
+    ReloadGrid;
+  end;
+  cqrini.WriteBool('Main', 'Details', pnlDetails.Visible);
+end;
+
 procedure TfrmMain.acQRZExecute(Sender: TObject);
 begin
   dmUtils.ShowQRZInBrowser(dmData.qCQRLOG.Fields[4].AsString)
@@ -1768,25 +1832,56 @@ begin
   end
 end;
 
-procedure TfrmMain.aceQSLDwnExecute(Sender : TObject);
+procedure TfrmMain.acUploadQSOToLoTWWebExecute(Sender: TObject);
 begin
-  frmeQSLDownload := TfrmeQSLDownload.Create(nil);
+  with TfrmLoTWExport.Create(self) do
   try
-    frmeQSLDownload.ShowModal
+    if Sender=nil then
+                    command :='Auto';
+    pgLoTWExport.ActivePage := tabUpload;
+    ShowModal
   finally
-    FreeAndNil(frmeQSLDownload);
-    acRefresh.Execute
+    Free;
+    acRefreshExecute(nil)
+  end
+end;
+
+procedure TfrmMain.acDownloadDataFromLoTWExecute(Sender: TObject);
+begin
+  with TfrmImportLoTWWeb.Create(self) do
+  try
+    if Sender=nil then
+                   command :='Auto';
+    ShowModal
+  finally
+    Free;
+    acRefreshExecute(nil)
   end
 end;
 
 procedure TfrmMain.aceQSLUpExecute(Sender : TObject);
 begin
-  frmeQSLUpload := TfrmeQSLUpload.Create(frmMain);
+  with TfrmeQSLUpload.Create(self) do
   try
-    frmeQSLUpload.ShowModal
+    if Sender=nil then
+                   command :='Auto';
+    ShowModal
   finally
-    FreeAndNil(frmeQSLUpload);
-    acRefresh.Execute
+    Free;
+    acRefreshExecute(nil)
+  end
+end;
+
+procedure TfrmMain.aceQSLDwnExecute(Sender : TObject);
+begin
+  with TfrmeQSLDownload.Create(self) do
+  try
+    if Sender=nil then
+                   command :='Auto';
+    ShowModal
+  finally
+    Free;
+    acRefreshExecute(nil)
   end
 end;
 
@@ -2892,23 +2987,6 @@ begin
   dmLogUpload.MarkAsUploaded(C_QRZLOG)
 end;
 
-procedure TfrmMain.acPnlDetailsExecute(Sender: TObject);
-begin
-  if pnlDetails.Visible then
-  begin
-    pnlDetails.Visible  := False;
-    mnuShowDetails.Checked := False;
-    SetAllPanelHeight;
-  end
-  else
-  begin
-    pnlDetails.Visible  := True;
-    mnuShowDetails.Checked := True;
-    ReloadGrid;
-  end;
-  cqrini.WriteBool('Main', 'Details', pnlDetails.Visible);
-end;
-
 procedure TfrmMain.acShowProfileExecute(Sender: TObject);
 begin
    if pnlProfile.Visible then
@@ -2966,7 +3044,26 @@ Begin
   pnlAllDetails.Height:=h;
 
 end;
-
+function TfrmMain.GetRefCall(call:String):String;
+var
+ A: Array of String;
+ f: integer;
+begin
+    Result:=call;
+    if pos('/',call)> 0  then
+      Begin
+         A:=SplitString(call,'/');
+         for f:=Low(A) to High(A) do
+          begin
+           //Writeln(low(A),' ',High(A),' ',A[f],' ',frmMonWsjtx.isItACall(A[f]));
+           if  frmMonWsjtx.isItACall(A[f]) then
+             Begin
+               Result:=A[f];
+               break;
+             end;
+          end;
+      end;
+end;
 
 end.
 

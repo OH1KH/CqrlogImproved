@@ -5,7 +5,7 @@ interface
 
 const
 
-  cVersionBase     ='CI_(148)d_';
+  cVersionBase     ='CI_(149)d_';
 
   {$IFDEF LCLGtk2}
   cVERSION    = cVersionBase+'Gtk2';
@@ -24,7 +24,7 @@ const
   cMINOR      = 6;
   cRELEAS     = 0;
   cBUILD      = 1;
-  cBUILD_DATE = '2026-11-26';
+  cBUILD_DATE = '2026-12-02';
 
 implementation
 

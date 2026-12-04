@@ -464,13 +464,12 @@ end;
 
 function TZSeconds: Integer; inline;
 begin
-{$IF FPC_FULLVERSION > 30202}
-  Result := unix.TZSeconds;
-{$ELSEIF DECLARED(TZInfo)}
+{$IF DECLARED(TZInfo)}
   Result := TZInfo.Seconds;
+{$ELSEIF DECLARED(UnixUtil)}
+  Result := UnixUtil.Tzseconds;
 {$ELSE}
-+ // e.g. Debian's FPC 3.2.2 has no TZInfo; offset lives in UnixUtil. tnx: PB4PT
-+ Result := UnixUtil.Tzseconds;
+  Result := unix.TZSeconds;
 {$ENDIF}
 end;
 

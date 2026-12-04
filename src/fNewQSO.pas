@@ -3227,7 +3227,6 @@ var
   tmp    : Integer;
   myloc  : String;
   id     : LongInt = 0;
-  Delete : Boolean = False;
   ShowMain : Boolean = False;
   date     : TDate;
   RxFreq   : Double = 0;
@@ -3416,7 +3415,6 @@ begin
     cqrini.WriteString('TMPQSO','Mode',cmbMode.Text);
     cqrini.WriteString('TMPQSO','PWR',edtPWR.Text);
     cqrini.WriteBool('TMPQSO','OFF',cbOffline.Checked);
-    delete := cqrini.ReadBool('BandMap','DeleteAfterQSO',True);
     if edtITU.Text = '' then
       edtITU.Text := '0';
     if edtWAZ.Text = '' then
@@ -3425,7 +3423,7 @@ begin
     begin
       if cqrini.ReadBool('BandMap','AddAfterQSO',False) then
         acAddToBandMap.Execute;
-      if Delete then
+      if cqrini.ReadBool('BandMap','DeleteAfterQSO',True) then
         frmBandMap.DeleteFromBandMap(edtCall.Text,cmbMode.Text,dmUtils.GetBandFromFreq(cmbFreq.Text))
     end;
 

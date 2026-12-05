@@ -469,8 +469,8 @@ begin
 {$ELSEIF DECLARED(TZInfo)}
   Result := TZInfo.Seconds;
 {$ELSE}
-+ // e.g. Debian's FPC 3.2.2 has no TZInfo; offset lives in UnixUtil. tnx: PB4PT
-+ Result := UnixUtil.Tzseconds;
+ // e.g. Debian's FPC 3.2.2 has no TZInfo; offset lives in UnixUtil. tnx: PB4PT
+ Result := UnixUtil.Tzseconds;
 {$ENDIF}
 end;
 

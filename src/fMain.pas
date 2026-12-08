@@ -1752,12 +1752,22 @@ begin
   if Application.MessageBox('PLEASE MAKE A BACKUP FIRST! THIS FUNCTION MAY DELETE QSO FROM YOUR LOG!'+LineEnding+LineEnding+
        'Do you really want to remove dupes from database?','Question ...',mb_YesNo+mb_IconQuestion+mb_DefButton2) = idYes then
   begin
-    if cqrini.ReadBool('OnlineLog','HaUP',False)  or cqrini.ReadBool('OnlineLog','ClUP',False) or cqrini.ReadBool('OnlineLog','HrUP',False) then
+    if cqrini.ReadBool('OnlineLog','HaUP',False) or
+       cqrini.ReadBool('OnlineLog','ClUP',False) or
+       cqrini.ReadBool('OnlineLog','HrUP',False) or
+       cqrini.ReadBool('OnlineLog','UdUP',False) or
+       cqrini.ReadBool('OnlineLog','QrzUP',False) then
     begin
-      if Application.MessageBox('It seems you are using online log upload. First, please go to Online log menu and click to  "Mark all QSO as uploaded to all logs".'+
-                              LineEnding + LineEnding + 'Do you want to continue?','Question...', mb_YesNo+mb_IconQuestion) in [idNo, idCancel] then
+      if Application.MessageBox('It seems you are using online log upload! '+ LineEnding +
+                                'First: Say "No" here, then select Online log menu'+ LineEnding +
+                                'and then click "Upload changes to all logs"'+ LineEnding +
+                                'Next: click "Mark all QSO as uploaded to all logs"'+ LineEnding +
+                                'to be sure there are no pending uploads.'+ LineEnding +
+                                'After that you can say "yes" here.'+LineEnding + LineEnding +
+                                'Do you want to continue?','Question...', mb_YesNo+mb_IconQuestion) in [idNo, idCancel] then
         exit
     end;
+    dmLogUpload.DisableOnlineLogSupport;
     with TfrmImportProgress.Create(self) do
     try
       ImportType := imptRemoveDupes;
@@ -1765,6 +1775,7 @@ begin
     finally
       Free
     end;
+    dmLogUpload.EnableOnlineLogSupport;
     acRefresh.Execute
   end
 end;

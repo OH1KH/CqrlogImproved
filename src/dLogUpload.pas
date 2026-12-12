@@ -251,8 +251,10 @@ var
   msg     : TStringStream;
   msg_len : Integer;
   sent    : Integer;
+  delim,
+  grpsz   : integer;
   LastErr : integer;
-  Cut     : Boolean;
+  C       : Int64;
 begin
   Result  := False;
   sent    := 0;
@@ -260,7 +262,6 @@ begin
   Add     :='';
   Port    :='';
   Tries   := 20;
-  Cut     := False;
 
   try
     Doc := TXMLDocument.Create;
@@ -280,7 +281,7 @@ begin
       Key   := copy(data.Strings[i],1,Pos('=',data.Strings[i])-1);
       Value := copy(data.Strings[i],Pos('=',data.Strings[i])+1,Length(data.Strings[i])-Pos('=',data.Strings[i])+1);
       case Key of
-        'Address' : Address := Value;
+        'Address' : Address := trim(Value);
       else
         ItemNode := Doc.CreateElement(Key);
         TextNode := Doc.CreateTextNode(Value);
@@ -319,23 +320,103 @@ begin
     Assert(SynUDP.LastError = 0);
 
     //--------------------- this should handle also IPv6 address with ":port" and check port range.
-    for i:=length(Address) downto 1 do
+    C := LastDelimiter(':', Address);
+
+    if C=0 then
      Begin
-      if (Address[i]=':') and (not Cut)  then
-        Begin
-          Cut := true;
-        end
-       else
-        begin
-          if not cut then
-                      Port := Address[i]+Port
-                      else
-                      Add:= Address[i]+Add;
-        end;
-      end;
-     Address := Add;
-     if (not Cut) then
-                      Port := '5444'; //defaults when no ":" found. Assume only address given.
+        Port := '5444'; //defaults when no ":" found. Assume only address given.
+     end
+    else
+     Begin
+       Port    := Copy(Address, C + 1, length(Address));
+       Address := Copy(Address, 1, C-1);
+     end;
+
+   //not ipv4 or IPv6
+   if (pos('.',Address)=0) and (pos(':',Address)=0) then
+     Begin
+         ResultCode := 500;
+         Response   := 'Check IP address format: '+Address;
+         Result := False;
+         exit
+     end;
+
+    //ipv4
+    if pos('.',Address)>0 then
+     begin
+      delim:=0;
+      grpsz:=0;
+      for c:=1 to length(Address) do
+       Begin
+         inc(grpsz);
+         if Address[C]='.' then
+          begin
+           grpsz:=0;
+           inc(delim);
+          end;
+         if grpsz>3 then
+           Begin
+             ResultCode := 500;
+             Response   := 'Check IPv4 address format(digits): '+Address;
+             Result := False;
+             exit
+           end;
+       end;
+
+      if delim<>3 then
+       Begin
+         ResultCode := 500;
+         Response   := 'Check IPv4 address format(dots): '+Address;
+         Result := False;
+         exit
+       end;
+     end;
+
+    //ipv6
+    if pos(':',Address)>0 then
+     begin
+      delim:=0;
+      grpsz:=0;
+     //count group delimiters and group sizes between delimiters, may be 0 to 4 digits
+     for c:=1 to length(Address) do
+       Begin
+         inc(grpsz);
+         if Address[C]=':' then
+          begin
+           grpsz:=0;
+           inc(delim);
+          end;
+         if  (Address[C]='[')      // [1111:2222:3333:4444:5555::]:12060
+          or  (Address[C]=']')
+                             then
+                              Begin
+                               Address[C]:=' ';
+                               grpsz:=0;
+                              end;
+
+         if grpsz>4 then
+           Begin
+             ResultCode := 500;
+             Response   := 'Check IPv6 address format(digits): '+Address;
+             Result := False;
+             exit
+           end;
+       end;
+      Address:=trim(Address);  //case there was []
+
+     //define allowed delimiter counts
+      if not (
+           (delim=7)                            // 1111:2222:3333:4444:5555:6666:7777:8888
+       or ((delim<7) and (pos('::',Address)>0)) // 1111:2222:3333:4444:5555::  or  1111:2222::6666:7777:8888
+              ) then
+       Begin
+         ResultCode := 500;
+         Response   := 'Check IPv6 address format(colons): '+Address;
+         Result := False;
+         exit
+       end;
+
+     end;
 
     i:= StrToInt(Port);
     if ((i<1024) or (i>65535)) then
@@ -347,6 +428,8 @@ begin
      end;
     //--------------------- this should handle also IPv6 address with ":port" and check port range.
 
+    if debug then
+     Writeln('Synaptic UDP.Bind to Address:',Address,'  Port:',Port);
 
     SynUDP.Bind(Address,Port);
     while ((SynUDP.LastError <> 0) and (tries > 0 )) do

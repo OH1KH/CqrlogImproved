@@ -15139,4 +15139,11 @@ object frmeQSLUpload: TfrmeQSLUpload
       end
     end
   end
+  object tmrWait: TTimer
+    Enabled = False
+    Interval = 2000
+    OnTimer = tmrWaitTimer
+    Left = 392
+    Top = 252
+  end
 end

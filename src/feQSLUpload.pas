@@ -26,17 +26,21 @@ type
     pnlUpload : TPanel;
     rbWebExportAll : TRadioButton;
     rbWebExportNotExported : TRadioButton;
+    tmrWait: TTimer;
     procedure btnPreferencesClick(Sender : TObject);
     procedure btnUploadClick(Sender : TObject);
     procedure FormClose(Sender : TObject; var CloseAction : TCloseAction);
     procedure FormCreate(Sender: TObject);
     procedure FormShow(Sender : TObject);
     procedure mStatChange(Sender: TObject);
+    procedure tmrWaitTimer(Sender: TObject);
 
   private
     FileSize     : Int64;
     QSOCount     : Integer;
     suc          : Boolean;
+    opdelay      : integer;
+
     function  ExportData(const FileName : String) : Boolean;
     function  HttpPostFile(const URL, FieldName, FileName: string;
                 const Data: TStream; const ResultData: TStrings; var err : String): Boolean;
@@ -217,6 +221,7 @@ begin
 end;
 
 procedure TfrmeQSLUpload.FormShow(Sender : TObject);
+
 begin
   dmUtils.LoadWindowPos(Self);
   edtQTH.Text := cqrini.ReadString('eQSL','QTH','');
@@ -232,10 +237,8 @@ begin
       rbWebExportAll.Caption:='Export all QSOs in log';
       rbWebExportNotExported.Checked:=true;
     end;
-  if ((command='Auto') and rbWebExportNotExported.Checked) then
-    Begin
-       btnUploadClick(nil);
-    end;
+    Application.ProcessMessages;
+    tmrWait.Enabled:=True;
 end;
 
 procedure TfrmeQSLUpload.mStatChange(Sender: TObject);
@@ -250,6 +253,26 @@ begin
       //added
       VertScrollBar.Position:=100000;
      end;
+end;
+
+procedure TfrmeQSLUpload.tmrWaitTimer(Sender: TObject);
+var
+   acc    : integer;
+begin
+    tmrWait.Enabled:=False;
+    if ((command='Auto') and rbWebExportNotExported.Checked) then
+    Begin
+
+       btnUploadClick(nil);
+
+       if ((command='Auto') and suc) then
+        begin
+         Application.ProcessMessages;
+         sleep(1500);
+         ModalResult:=mrClose;
+         Close;
+        end
+    end;
 end;
 
 procedure TfrmeQSLUpload.FormClose(Sender : TObject;
@@ -386,6 +409,7 @@ var
   l    : TStringList;
   err  : String;
   date : String;
+
 begin
   suc := False;
   lblInfo.Caption := '';
@@ -448,17 +472,12 @@ begin
         dmData.trQ.Rollback;
         lblInfo.Caption := 'Upload complete!';
         btnUpload.Enabled:=false;
-        if ((command='Auto') and suc) then
-                                      begin
-                                        ModalResult:=mrClose;
-                                        Close;
-                                      end
       end
     end
   finally
     l.Free;
     m.Free
-  end
+  end;
 end;
 
 end.

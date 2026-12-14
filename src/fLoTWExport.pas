@@ -226,11 +226,11 @@ begin
   Application.ProcessMessages;
   if ((command='Auto') and suc) then
      Begin
+       Application.ProcessMessages;
+       sleep(1500);
        ModalResult:=mrClose;
        Close;
      end;
-
-
 end;
 
 procedure TfrmLoTWExport.mStatChange(Sender: TObject);

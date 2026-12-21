@@ -4861,12 +4861,7 @@ begin
   if (frmReminder=nil) then
    begin
     Application.CreateForm(TfrmReminder, frmReminder);
-    frmReminder.chRemi.Checked := cqrini.ReadBool('Reminder','chRemi',False);
-    frmReminder.chUTRemi.Checked := cqrini.ReadBool('Reminder','chUTRemi',False);
-    frmReminder.RemindTimeSet.Text := cqrini.ReadString('Reminder','RemindTimeSet','');
-    frmReminder.RemindUThour.Text := cqrini.ReadString('Reminder','RemindUThour','');
-    frmReminder.RemiMemo.Lines.Clear;
-    frmReminder.RemiMemo.Lines.Text := cqrini.ReadString('Reminder','RemiMemo','');
+    Application.ProcessMessages;
     frmReminder.btCloseClick(nil);
    end;
   if (Sender<>Self.btnSave) then

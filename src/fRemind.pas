@@ -14,22 +14,24 @@ type
 
   TfrmReminder = class(TForm)
     btClose: TButton;
-    chUTRemi: TCheckBox;
-    chRemi: TCheckBox;
+    pnlRemi: TPanel;
+    pnlTop: TPanel;
+    rbNone: TRadioButton;
+    rbMin: TRadioButton;
+    rbUTC: TRadioButton;
     RemindTimeSet: TEdit;
     RemindUThour: TEdit;
-    lblRemi1: TLabel;
     lblRemi3: TLabel;
-    lblRemi2: TLabel;
     RemiMemo: TMemo;
     tmrRemi: TTimer;
+    procedure FormCreate(Sender: TObject);
     procedure FormHide(Sender: TObject);
     procedure FormKeyUp(Sender: TObject; var Key: Word; Shift: TShiftState);
     procedure FormShow(Sender: TObject);
+    procedure rbMinClick(Sender: TObject);
+    procedure rbNoneChange(Sender: TObject);
     procedure RemiMemoLimit(Sender: TObject; var Key: Char);
     procedure btCloseClick(Sender: TObject);
-    procedure chRemiChange(Sender: TObject);
-    procedure chUTRemiChange(Sender: TObject);
     procedure FormClose(Sender: TObject; var CloseAction: TCloseAction);
     procedure RemindTimeSetEnter(Sender: TObject);
     procedure RemindTimeSetExit(Sender: TObject);
@@ -84,17 +86,71 @@ begin
     end;
 end;
 
+procedure TfrmReminder.FormCreate(Sender: TObject);
+begin
+  tmrRemi.Enabled:=False;
+  //---this is needed for backward compatibility
+  if cqrini.ReadBool('Reminder','chRemi',False) then
+                                                rbMin.Checked:= True
+   else
+    if  cqrini.ReadBool('Reminder','chUTRemi',False) then
+                                                     rbUTC.Checked:=True
+     else
+      rbNone.Checked:=True;
+  //---
+  RemindTimeSet.Text  := cqrini.ReadString('Reminder','RemindTimeSet','');
+  RemindUThour.Text   := cqrini.ReadString('Reminder','RemindUThour','');
+  RemiMemo.Lines.Clear;
+  RemiMemo.Lines.Text := cqrini.ReadString('Reminder','RemiMemo','');
+
+  if not dmUtils.IsTimeOK(RemindUThour.Text) then
+       begin
+        if  rbmin.Checked then
+           ShowMessage ('Reminder active: '+LineEnding+ 'Please enter correct UTC time hh:mm!');
+        RemindUThour.Text := '00:00';
+        rbUTC.Checked  := false;
+       end;
+
+end;
+
 procedure TfrmReminder.FormShow(Sender: TObject);
 begin
   dmUtils.LoadWindowPos(Self);
-  chRemi.Checked      := cqrini.ReadBool('Reminder','chRemi',false);
-  chUTRemi.Checked    := cqrini.ReadBool('Reminder','chUTRemi',False);
-  RemindTimeSet.Text  := cqrini.ReadString('Reminder','RemindTimeSet','');
-  RemindUThour.Text   := cqrini.ReadString('Reminder','RemindUThour','');
-  RemiMemo.Lines.Text := cqrini.ReadString('Reminder','RemiMemo','');
-  lblRemi1.Font.Style := [fsBold,fsItalic];
-  lblRemi1.Repaint;
-  lblRemi1.Refresh;
+  //reset some font settings
+  pnlTop.Font.Size  := 18;
+  pnlTop.Font.Style := [fsBold,fsItalic];
+  pnlRemi.Font.Size  := 12;
+  pnlRemi.Font.Style := [fsBold];
+  pnlTop.Repaint;
+  pnlTop.Refresh;
+  pnlRemi.Repaint;
+  pnlRemi.Refresh;
+  Application.ProcessMessages;
+
+end;
+
+procedure TfrmReminder.rbMinClick(Sender: TObject);
+begin
+    if (RemindTimeSet.Text = '') or (RemindTimeSet.Text = '000') then
+                           rbNone.Checked := True
+end;
+
+procedure TfrmReminder.rbNoneChange(Sender: TObject);
+begin
+     if rbNone.Checked then
+                       tmrRemi.Enabled:=False;
+end;
+
+procedure TfrmReminder.FormHide(Sender: TObject);
+begin
+  
+   cqrini.WriteBool('Reminder','chRemi',rbMin.Checked);
+   cqrini.WriteBool('Reminder','chUTRemi',rbUTC.Checked);
+   cqrini.WriteString('Reminder','RemindTimeSet',RemindTimeSet.Text);
+   cqrini.WriteString('Reminder','RemindUThour',RemindUThour.Text);
+   cqrini.WriteString('Reminder','RemiMemo',RemiMemo.Lines.Text);
+   dmUtils.SaveWindowPos(Self);
+
 end;
 
 procedure TfrmReminder.FormKeyUp(Sender : TObject; var Key : Word;
@@ -107,42 +163,29 @@ begin
     key := 0
   end
 end;
-
-procedure TfrmReminder.FormHide(Sender: TObject);
-begin
-  
-   cqrini.WriteBool('Reminder','chRemi',chRemi.Checked);
-   cqrini.WriteBool('Reminder','chUTRemi',chUTRemi.Checked);
-   cqrini.WriteString('Reminder','RemindTimeSet',RemindTimeSet.Text);
-   cqrini.WriteString('Reminder','RemindUThour',RemindUThour.Text);
-   cqrini.WriteString('Reminder','RemiMemo',RemiMemo.Lines.Text);
-   dmUtils.SaveWindowPos(Self);
-
-end;
-
 Procedure TfrmReminder.ShowReminder;
 
 var s,i:string;
 
 Begin
 
-   if  chRemi.Checked then
+   if  rbMin.Checked then
     begin
      TimerValue := IntToStr(tmrRemi.Interval div 60000);
-     if dmData.DebugLevel >=1 then writeln('Reminder TimerValue:', tmrRemi.Interval );
-     while length(Timervalue)< 3 do TimerValue := '0'+TimerValue;
-     RemindTimeSet.Text := TimerValue;
+     if dmData.DebugLevel >=1 then
+                          writeln('Timer reminder:', TimerValue );
      tmrRemi.Enabled := False;
      frmReminder.ShowOnTop;
+     exit;
     end;
 
-    if chUTRemi.checked then
+    if rbUTC.checked then
      Begin
        date := dmUtils.GetDateTime(0);
-       i:= FormatDateTime('hhmm',date);
+       i:= FormatDateTime('hh:mm',date);
        s:= RemindUThour.Text;
        if dmData.DebugLevel >=1 then
-            writeln('UT reminder *',s,'* is nw *',i,'*');
+            writeln('UTC reminder: *',s,'* UTC is nw: *',i,'*');
        if i = s  then
         Begin
          tmrRemi.Enabled := False;
@@ -155,66 +198,36 @@ end;
 procedure TfrmReminder.FormClose(Sender: TObject; var CloseAction: TCloseAction
   );
 begin
-   frmReminder.btCloseClick(nil);
+  tmrRemi.Enabled:=False;
+  Self.Hide;
 end;
 
 procedure TfrmReminder.RemindTimeSetEnter(Sender: TObject);
 begin
-    while length(RemindTimeSet.Text)<3 do
-               RemindTimeSet.Text:='0'+RemindTimeSet.Text;
-    RemindTimeSet.SelectAll;
+      RemindTimeSet.SelectAll;
 end;
 
 procedure TfrmReminder.RemindTimeSetExit(Sender: TObject);
 begin
+  if (RemindTimeSet.Text='') then
+                        RemindTimeSet.Text := '000';
+
   while length(RemindTimeSet.Text)<3 do
                RemindTimeSet.Text:='0'+RemindTimeSet.Text;
 
-  if ((RemindTimeSet.Text = '000') and chRemi.Checked) then
-                          RemindTimeSet.Text := '001';
+  if ((RemindTimeSet.Text = '000') and rbMin.Checked) then
+                          rbMin.Checked :=False;
 end;
-
-
 
 procedure TfrmReminder.RemindUThourEnter(Sender: TObject);
 begin
-  while length( RemindUThour.Text)<4 do
-               RemindUThour.Text:='0'+RemindUThour.Text;
   RemindUThour.SelectAll;
 end;
 
 procedure TfrmReminder.RemindUThourExit(Sender: TObject);
-var s : string;
-    c:boolean = false;
-
-begin
-s := RemindUThour.Text;
-case s[1] of                      //hour tens just 0,1,2
-'3' .. '9' : Begin
-              c:=true;
-              s[1] := '2';
-             end;
-end;
-
-if s[1] = '2' then               // hours just up to 23
-case s[2] of
-  '4' .. '9' : Begin
-                c:=true;
-                s[2] := '3';
-               end;
-end;
-
-case s[3] of                      //minute tens just 0,1,2,4,5
-'6' .. '9' : Begin
-              c:=true;
-              s[4] := '5';
-             end;
-end;
-
-RemindUThour.Text := s;
-
-if c then
-ShowMessage ('Check time setting!');
+Begin
+     if not dmUtils.IsTimeOK(RemindUThour.Text) then
+       ShowMessage ('Please enter correct time hh:mm!');
 end;
 
 procedure TfrmReminder.btCloseClick(Sender: TObject);
@@ -222,7 +235,7 @@ var
    TimerSetting : integer;
 
 begin
-  if chRemi.Checked = true then
+  if rbMin.Checked = true then
      Begin
        if TryStrToINt(RemindTimeSet.Text,TimerSetting) then
         TimerSetting := TimerSetting * 60000 //to milliseconds
@@ -233,36 +246,22 @@ begin
         end;
        tmrRemi.Interval:= TimerSetting;
        tmrRemi.Enabled := True;
-       if dmData.DebugLevel >=1 then Writeln('Remind timer set to :',tmrRemi.Interval,'ms');
+       if dmData.DebugLevel >=1 then
+                                Writeln('Remind timer set to :',tmrRemi.Interval,'ms');
      end;
 
-  if chUTRemi.Checked = true then
+  if rbUTC.Checked = true then
      Begin
-       TimerSetting := 10000; // 10sec  for UT check
+       TimerSetting := 2000; // 2sec  for UTC check
        tmrRemi.Interval:= TimerSetting;
        tmrRemi.Enabled := True;
-       if dmData.DebugLevel >=1 then Writeln('UT Remind check timer set to :',tmrRemi.Interval,'ms');
+       if dmData.DebugLevel >=1 then
+                                Writeln('UTC Remind check timer set to :',tmrRemi.Interval,'ms');
      end;
 
-   if (not  chUTRemi.Checked) and (not chRemi.Checked ) then tmrRemi.Enabled := False;
+   if (not  rbUTC.Checked) and (not rbMin.Checked ) then tmrRemi.Enabled := False;
 
    frmReminder.hide;
-end;
-
-procedure TfrmReminder.chRemiChange(Sender: TObject);
-begin
-  if  chRemi.Checked = true then
-   Begin
-    chUTRemi.Checked := false;
-   end;
-end;
-
-procedure TfrmReminder.chUTRemiChange(Sender: TObject);
-begin
-  if  chUTRemi.Checked = true then
-   Begin
-    chRemi.Checked := false;
-   end;
 end;
 
 procedure TfrmReminder.tmrRemiTimer(Sender: TObject);

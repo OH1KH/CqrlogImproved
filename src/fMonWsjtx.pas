@@ -99,6 +99,8 @@ type
     procedure chknoHistoryChange(Sender: TObject);
     procedure chkStopTxChange(Sender: TObject);
     procedure chkUStateClick(Sender: TObject);
+    procedure lblModeMouseUp(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
     procedure StateCallCount(var c:integer);
     procedure chkUStateMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
@@ -175,6 +177,7 @@ type
     Procedure ReColorsgMonitor(Fc,Bc:tColor;Boff:Boolean);
     Procedure DxccStatus(adif:word;CB,Cm:String;var R:String);
     function UsCallState(call:string;var StatClr:TColor):string;
+
     { private declarations }
   public
     CanCloseUSDBProcess :boolean;
@@ -193,6 +196,7 @@ type
     function HexStrToStr(const HexStr: string): string;
     function StrToHexStr(const S: string): string;
     function isItACall(Call: string): boolean;
+    Procedure TxMXHN73(Gt:Boolean=False);
     { public declarations }
   end;
 
@@ -641,7 +645,8 @@ begin
     RepBuf := frmNewQSO.RepHead;
     RepBuf[12] := #9; //Free Text command
     RepBuf := RepBuf + #0 + #0 +#0 + chr(length(MyText)) + MyText + #0;
-    //if LocalDbg then BufDebug('Free text buffer contains:',RepBuf
+    if LocalDbg then
+                  BufDebug('Free text buffer contains:',RepBuf );
     frmNewQSO.Wsjtxsock.SendString(RepBuf);
   end;
 end;
@@ -973,6 +978,22 @@ begin
        end;
 end;
 
+procedure TfrmMonWsjtx.lblModeMouseUp(Sender: TObject; Button: TMouseButton;
+  Shift: TShiftState; X, Y: Integer);
+begin
+  If  (Button = mbRight) then
+   begin
+   if  (Shift=[ssShift]) then
+                         begin
+                          TxMXHN73(True);
+                         end
+                        else
+                         begin
+                          TxMXHN73(False);
+                         end;
+   end;
+end;
+
 procedure TfrmMonWsjtx.chkUStateMouseDown(Sender: TObject;
   Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
 begin
@@ -1056,6 +1077,28 @@ begin
   if frmNewQSO.edtName.Text <> '' then
   begin
     My := Upcase('TU ' + copy(frmNewQSO.edtName.Text,1,7) + ' 73');
+    if length(My) < 14 then
+    begin
+      SendFreeText(My);
+      if LocalDbg then
+        Writeln('Sent Free text>', My, '<');
+    end
+    else
+    btFtxtName.Visible:=false;
+  end;
+end;
+
+procedure TfrmMonWsjtx.TxMXHN73(Gt:Boolean=False); //false is MX, True is HN
+var
+  My: string;
+begin
+  if frmNewQSO.edtCall.text <> '' then
+  begin
+    My := Upcase( frmNewQSO.edtCall.text );
+    if Gt then
+       My:=My +' HNY 73'
+      else
+       My:=My +' MX 73';
     if length(My) < 14 then
     begin
       SendFreeText(My);

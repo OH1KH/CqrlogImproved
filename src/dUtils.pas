@@ -587,20 +587,25 @@ begin
         if l.Text <> '' then
         begin //delete old settings
           for y := 0 to l.Count - 1 do
+          begin
+           if LocalDbg then
+           Writeln('Delete: ', Section,' ',l[y],' Lo:',cqrini.LocalOnly('ColumnSize'));
             cqrini.DeleteKey(Section, l[y],cqrini.LocalOnly('ColumnSize'))
+          end;
         end;
         for j := 0 to Grid.Columns.Count - 1 do
         begin
           Ident := TColumn(Grid.Columns[j]).FieldName;
           cqrini.WriteString(Section, Ident, IntToStr(Grid.Columns[j].Width),cqrini.LocalOnly('ColumnSize'));
           if LocalDbg then
-           Writeln('Saving:  Section: ',Section,' Ident: ',Ident,' Width: ',Grid.Columns[j].Width,' LocalOnly: ',cqrini.LocalOnly('ColumnSize'))
+           Writeln('Saving: ',Section,' ',Ident,' W:',Grid.Columns[j].Width,' Lo:',cqrini.LocalOnly('ColumnSize'))
         end
       end
     end
   finally
     l.Free;
-    cqrini.SaveToDisk
+    cqrini.SaveToDisk;
+    Application.ProcessMessages;
   end
 end;
 
@@ -5776,7 +5781,7 @@ begin
   begin
     Cells[0, 1] := 'PHO';
     Cells[0, 2] := 'CW';
-    Cells[0, 3] := 'DIGI'
+    Cells[0, 3] := 'MGM'
   end;
 end;
 

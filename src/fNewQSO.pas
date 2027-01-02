@@ -2746,7 +2746,7 @@ begin
             begin
              if (call <> edtCall.Text) then
               Begin
-               if (DiffCalls > 2) or (WsjtxMode='JTTY') then
+               if (DiffCalls > 2) or (WsjtxMode='JTTY') or (WsjtxMode='RTTY')  then
                  Begin
                   GetCallInfo(call,WsjtxMode,rstS);
                   DiffCalls := 0;
